@@ -1,0 +1,12 @@
+vendor/
+node_modules/
+builds/*
+!builds/.gitkeep
+artifacts/
+.env
+.env.*
+!.env.example
+.mcp.json
+.cursor/mcp.json
+.codex/config.toml
+__pycache__/
