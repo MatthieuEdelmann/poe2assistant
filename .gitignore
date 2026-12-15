@@ -9,4 +9,7 @@ artifacts/
 .mcp.json
 .cursor/mcp.json
 .codex/config.toml
+.data/
+state/
+filters/
 __pycache__/

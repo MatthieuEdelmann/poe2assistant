@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}}</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #11151b; --panel: #1b222c; --text: #eef1f5;
+      --muted: #bac4d1; --accent: #f0ca82; --line: #465365;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font: 16px/1.6 system-ui, sans-serif;
+    }
+    main { max-width: 1100px; margin: auto; padding: 24px 20px 32px; }
+    h1, h2, h3 { line-height: 1.25; text-wrap: balance; }
+    h1 { font-size: clamp(1.6rem, 3vw, 2.1rem); margin: 0 0 12px; }
+    h2 { font-size: 1.15rem; margin: 24px 0 12px; }
+    h3 { margin: 0 0 4px; font-size: 1rem; }
+    a { color: var(--accent); text-underline-offset: 3px; }
+    a:hover { text-decoration-thickness: 2px; }
+    a:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    p { margin: 0 0 12px; }
+    .context, .source, figcaption { color: var(--muted); font-size: .9rem; }
+    .answer { font-size: 1.15rem; max-width: 80ch; }
+    nav { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 24px 0; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+    .card { padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow-wrap: anywhere; }
+    .entity { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+    figure { margin: 0; flex: 0 0 56px; text-align: center; }
+    .art { width: 56px; height: 72px; object-fit: contain; }
+    .badge { display: inline-block; font-size: .85rem; color: var(--muted); }
+    .effect { color: var(--accent); font-weight: 650; margin-bottom: 6px; }
+    .card p:last-child { margin-bottom: 0; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 12px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+    th { background: var(--panel); }
+    tr:last-child td { border-bottom: 0; }
+    footer { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 12px; }
+    @media (max-width: 480px) { main { padding: 24px 14px; } .card { padding: 16px; } }
+    @media print {
+      :root { color-scheme: light; --bg: white; --panel: #f5f5f5; --text: #111; --muted: #444; --accent: #604208; --line: #aaa; }
+      main { max-width: none; padding: 0; } .card { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="context">Path of Exile 2 · {{VERIFIED_CONTEXT_AND_DATE}}</p>
+      <h1>{{TITLE}}</h1>
+      <!-- Optional: omit the introduction when the cards already answer the question. -->
+      <p class="answer">{{DIRECT_ANSWER}}</p>
+    </header>
+
+    <section id="entities" aria-labelledby="entities-title">
+      <h2 id="entities-title">{{ENTITIES_SECTION_TITLE}}</h2>
+      <div class="cards">
+        <!-- Duplicate this card for every distinct game skill/gem or unique.
+             Use an image URL verified on its exact PoE2DB page.
+             If unavailable, replace the figure with “Image unavailable”. -->
+        <article class="card" id="{{ENTITY_ID}}">
+          <div class="entity">
+            <figure>
+              <a href="{{POE2DB_ENTITY_URL}}">
+                <img class="art" src="{{VERIFIED_ENTITY_IMAGE_URL}}" alt="{{ENTITY_NAME}}" loading="lazy" referrerpolicy="no-referrer">
+              </a>
+            </figure>
+            <div>
+              <span class="badge">{{ENTITY_TYPE_AND_SLOT}}</span>
+              <h3><a href="{{POE2DB_ENTITY_URL}}">{{ENTITY_NAME}}</a></h3>
+            </div>
+          </div>
+          <p class="effect">{{RELEVANT_EFFECT_AND_RANGE}}</p>
+          <!-- Omit when unconditional. Add trade-offs only if relevant to the question. -->
+          <p class="source">{{ESSENTIAL_CONDITIONS}}</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Optional: ordinary modifiers without dedicated item artwork.
+         Remove this section when unused. -->
+    <section id="modifiers" aria-labelledby="modifiers-title">
+      <h2 id="modifiers-title">Modifiers</h2>
+      <div class="table-wrap" role="region" aria-label="Modifier comparison" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Slot</th><th scope="col">Modifier</th><th scope="col">Value</th><th scope="col">Conditions / source</th></tr></thead>
+          <tbody>
+            <tr><td>{{SLOT}}</td><td>{{MODIFIER}}</td><td>{{RANGE}}</td><td>{{MODIFIER_CONDITIONS}} · <a href="{{POE2DB_MODIFIER_URL}}">PoE2DB</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer id="sources">
+      <!-- Optional: keep only context or additional sources needed for this answer. -->
+      <p class="source">{{ESSENTIAL_CONTEXT}}</p>
+      <p class="source"><a href="{{ADDITIONAL_SOURCE_URL}}">{{ADDITIONAL_SOURCE_LABEL}}</a></p>
+    </footer>
+  </main>
+</body>
+</html>

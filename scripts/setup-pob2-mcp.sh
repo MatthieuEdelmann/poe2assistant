@@ -49,14 +49,21 @@ luajit "$MCP/tools/treelua-to-json.lua" \
   "$POB/runtime/lua/dkjson.lua" "$POB_TREE_VERSION @ $POB2_REV"
 mkdir -p "$ROOT/builds" "$ROOT/.cursor" "$ROOT/.codex"
 node --input-type=module - "$ROOT" <<'JS'
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 const root = process.argv[2];
 const args = [`${root}/scripts/start-pob2-mcp.sh`];
-const config = JSON.stringify({mcpServers: {pob2: {command: 'bash', args}}}, null, 2) + '\n';
 for (const file of ['.mcp.json', '.cursor/mcp.json']) {
-  if (!existsSync(`${root}/${file}`)) writeFileSync(`${root}/${file}`, config);
+  const target = `${root}/${file}`;
+  const config = existsSync(target) ? JSON.parse(readFileSync(target, 'utf8').replace(/^\uFEFF/, '')) : {};
+  config.mcpServers ??= {};
+  config.mcpServers.pob2 ??= {command: 'bash', args};
+  writeFileSync(target, JSON.stringify(config, null, 2) + '\n');
 }
 const toml = `[mcp_servers.pob2]\ncommand = "bash"\nargs = ${JSON.stringify(args)}\nstartup_timeout_sec = 120\ntool_timeout_sec = 120\n`;
-if (!existsSync(`${root}/.codex/config.toml`)) writeFileSync(`${root}/.codex/config.toml`, toml);
+const target = `${root}/.codex/config.toml`;
+const previous = existsSync(target) ? readFileSync(target, 'utf8') : '';
+if (!/^\s*\[mcp_servers\.pob2(?:\.|\])/m.test(previous)) {
+  writeFileSync(target, previous + (previous.endsWith('\n') || !previous ? '' : '\n') + '\n' + toml);
+}
 JS
 echo 'Installed. Verify with: node tests/smoke.mjs'

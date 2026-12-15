@@ -5,7 +5,10 @@ description: Analyze and optimize Path of Exile 2 builds with the PoB2 MCP engin
 
 # Path of Exile 2 assistant
 
-Use the player's language. Ground mechanics in PoE2 sources and numerical build
+Default to concise English, including HTML/artifact content, even when the player
+writes in French. Follow an explicit request for another language or more detail.
+Keep item lists focused on name, slot, effect/range and essential conditions.
+Ground mechanics in PoE2 sources and numerical build
 changes in the actual PoB2 engine. Never copy a PoE1 mechanic, price, league,
 gem restriction or API endpoint into a PoE2 answer merely because its name matches.
 
@@ -61,10 +64,21 @@ MCP suggestions are candidates to validate, not guaranteed optimal builds.
 
 ## Workflows
 
+- Response format: for long answers (guides, detailed lists, audits or comparisons),
+  deliver a rendered native artifact when the current harness supports it, or a
+  complete HTML file linked in chat. Use [presentation.md](presentation.md) and
+  [assets/long-answer.html](assets/long-answer.html) as the reusable template.
+  Keep short answers in chat unless the player requests another format.
+- Whenever mentioning a game skill/gem or unique item, include its matching image
+  and a clickable name linking to its exact `https://poe2db.tw/` page. Apply this
+  to short answers too; see presentation.md for image verification and fallbacks.
 - Character audit, next upgrades, comparisons, tree or support changes:
   [optimization.md](optimization.md).
 - Copied item, selling price, currency value or shopping:
   [pricing.md](pricing.md).
+- Loot-filter editing or strictness changes: use the installed
+  [FilterBlade workflow](../../../.agents/skills/poe2-lootfilter/SKILL.md).
+  Project setup and terminal access: [FILTERBLADE.md](../../../FILTERBLADE.md).
 
 Examples:
 - “Compare mon build aux personnages poe.ninja de la même ligue et mesure trois

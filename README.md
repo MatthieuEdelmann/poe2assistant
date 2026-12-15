@@ -65,6 +65,21 @@ comme serveur stdio nommé `pob2`. Recharger la connexion après configuration.
 Une configuration de projet n'ajoute pas les outils à un chat déjà lancé ailleurs.
 Les paramètres Codex suivent la [documentation officielle MCP](https://learn.chatgpt.com/docs/extend/mcp?surface=cli).
 
+## FilterBlade MCP (Windows)
+
+PoE2 loot-filter editing is supported through the community FilterBlade MCP.
+Install and register it from the repository root:
+
+```powershell
+./scripts/setup-filterblade-mcp.ps1
+node scripts/filterblade.mjs --list
+```
+
+This integration runs natively on Windows and preserves existing MCP servers.
+See [FILTERBLADE.md](FILTERBLADE.md) for requirements, manual login, checkpoints
+and exports. The [bundled workflow](.agents/skills/poe2-lootfilter/SKILL.md)
+guides rule and strictness changes.
+
 ## Un seul jeu d'instructions
 
 La [skill PoE2](.cursor/skills/poe2-expert/SKILL.md) contient les consignes communes.
@@ -73,6 +88,11 @@ Cursor découvre la skill dans `.cursor/skills/`. Les références spécialisée
 [l'optimisation](.cursor/skills/poe2-expert/optimization.md),
 [les prix](.cursor/skills/poe2-expert/pricing.md) et
 [les sources](.cursor/skills/poe2-expert/sources.md).
+
+Responses default to concise English. Detailed answers use a native artifact
+when supported, or the [compact HTML template](.cursor/skills/poe2-expert/assets/long-answer.html),
+with matching images and exact PoE2DB links for game skills and uniques.
+See [presentation guidance](.cursor/skills/poe2-expert/presentation.md).
 
 ## Utiliser le MCP depuis le terminal
 

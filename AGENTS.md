@@ -5,4 +5,7 @@ For Path of Exile 2 questions and assistant behavior, read and follow the
 Load its references for the requested workflow. Keep game rules there;
 client entry points should remain redirects.
 
+For loot-filter changes, also follow the
+[FilterBlade skill](.agents/skills/poe2-lootfilter/SKILL.md).
+
 Installation and MCP commands are in [README.md](README.md).
