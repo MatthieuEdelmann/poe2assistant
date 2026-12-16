@@ -11,7 +11,7 @@ index 107c1d7..ff024d7 100644
      await this.cdp.send("Page.bringToFront");
    }
 diff --git a/src/filterblade/bridgeSource.ts b/src/filterblade/bridgeSource.ts
-index 2471ea6..4e69457 100644
+index 2471ea6..8499363 100644
 --- a/src/filterblade/bridgeSource.ts
 +++ b/src/filterblade/bridgeSource.ts
 @@ -1,7 +1,7 @@
@@ -19,8 +19,8 @@ index 2471ea6..4e69457 100644
  // bridge until the version check fails and reinstalls it.
 -export const BRIDGE_VERSION = 108;
 -export const BRIDGE_GLOBAL = "__fbBridge_v58";
-+export const BRIDGE_VERSION = 115;
-+export const BRIDGE_GLOBAL = "__fbBridge_v64";
++export const BRIDGE_VERSION = 116;
++export const BRIDGE_GLOBAL = "__fbBridge_v65";
  
  export const BRIDGE_SOURCE = String.raw`
  (() => {
@@ -58,7 +58,31 @@ index 2471ea6..4e69457 100644
        }
        if (f.fileSelectionHandler.currentStyle !== previous.theme) {
          await f.fileSelectionHandler.selectFilter("style", previous.theme);
-@@ -2225,6 +2235,8 @@ export const BRIDGE_SOURCE = String.raw`
+@@ -1723,11 +1733,22 @@ export const BRIDGE_SOURCE = String.raw`
+   }
+ 
+   function conditionSemantic(condition) {
++    let value = condition.value;
++    const strategy = conditionStrategy(condition.ident);
++    if (strategy.ok && strategy.strategy === "numeric") {
++      // Live operator-based lines return [numericValue, operator]. Compare the
++      // number with the planned scalar, retaining independent operator checks.
++      const candidate = Array.isArray(value)
++        ? (value.length === 2 && value[1] === condition.operator ? value[0] : null)
++        : value;
++      if ((typeof candidate === "number" || (typeof candidate === "string" && candidate.trim() !== "")) &&
++          Number.isFinite(Number(candidate))) value = Number(candidate);
++    }
+     return {
+       ident: condition.ident,
+       kind: condition.kind,
+       operator: condition.operator,
+-      value: condition.value
++      value
+     };
+   }
+ 
+@@ -2225,6 +2246,8 @@ export const BRIDGE_SOURCE = String.raw`
        if (defaultTarget != null) await applyMeta("Target", {waypointId: defaultTarget});
        if (op.priority != null) await applyMeta("ConditionalEntryPriorityIndex", {newPrioIndex: op.priority});
        if (typeof entry.enableEntry === "function") entry.enableEntry();
@@ -67,7 +91,7 @@ index 2471ea6..4e69457 100644
        const adder = builder.elementAdder;
        if (adder && typeof adder.checkForNewTiers === "function") await adder.checkForNewTiers();
      } catch (error) {
-@@ -2364,6 +2376,8 @@ export const BRIDGE_SOURCE = String.raw`
+@@ -2364,6 +2387,8 @@ export const BRIDGE_SOURCE = String.raw`
        if (targetWaypoint != null) await applyMeta("Target", {waypointId: targetWaypoint});
        if (priority != null) await applyMeta("ConditionalEntryPriorityIndex", {newPrioIndex: priority});
        if (typeof clone.enableEntry === "function") clone.enableEntry();
@@ -76,7 +100,7 @@ index 2471ea6..4e69457 100644
        const adder = builder.elementAdder;
        if (adder && typeof adder.checkForNewTiers === "function") await adder.checkForNewTiers();
      } catch (error) {
-@@ -3865,7 +3879,12 @@ export const BRIDGE_SOURCE = String.raw`
+@@ -3865,7 +3890,12 @@ export const BRIDGE_SOURCE = String.raw`
            return {data: {beforeRevision, revision: beforeRevision, previousGame: beforeGame, game: wanted}};
          }
          try {
@@ -89,7 +113,7 @@ index 2471ea6..4e69457 100644
          } catch (error) {
            return {error: {code: "GAME_SWITCH_FAILED", message: String(error && error.message ? error.message : error)}};
          }
-@@ -4380,11 +4399,18 @@ export const BRIDGE_SOURCE = String.raw`
+@@ -4380,11 +4410,18 @@ export const BRIDGE_SOURCE = String.raw`
              state.priority = item.change.value;
            }
          }
@@ -109,7 +133,7 @@ index 2471ea6..4e69457 100644
              if (item.op.op === "rename") {
                return {entryId, property: "name", from: beforeState ? beforeState.name : null, to: afterState ? afterState.name : null};
              }
-@@ -4520,22 +4546,6 @@ export const BRIDGE_SOURCE = String.raw`
+@@ -4520,22 +4557,6 @@ export const BRIDGE_SOURCE = String.raw`
            };
          }
  
@@ -132,7 +156,7 @@ index 2471ea6..4e69457 100644
          return {data: {beforeRevision, revision: afterRevision, changes, dryRun: false, saveState: after}};
        } finally {
          if (opId) window.__fbOperation = {busy: false, opId};
-@@ -5936,8 +5946,9 @@ export const BRIDGE_SOURCE = String.raw`
+@@ -5936,8 +5957,9 @@ export const BRIDGE_SOURCE = String.raw`
  
      async createFilter(input, options) {
        const f = app();
@@ -144,7 +168,7 @@ index 2471ea6..4e69457 100644
        const before = JSON.parse(JSON.stringify(f.changeStorage.getAutoSave()));
        const beforeRevision = await sha256(canonicalJson(before));
        if (!options || options.expectedRevision !== beforeRevision) {
-@@ -5995,13 +6006,14 @@ export const BRIDGE_SOURCE = String.raw`
+@@ -5995,13 +6017,14 @@ export const BRIDGE_SOURCE = String.raw`
            await f.fileSelectionHandler.selectFilter("filter", String(branch.name));
          }
          if (selectionOf(f).strictness !== strictness) {
@@ -161,7 +185,7 @@ index 2471ea6..4e69457 100644
          if (typeof f.changeStorage.addUnsavedChange === "function") {
            f.changeStorage.addUnsavedChange();
          }
-@@ -7900,7 +7912,7 @@ export const BRIDGE_SOURCE = String.raw`
+@@ -7900,7 +7923,7 @@ export const BRIDGE_SOURCE = String.raw`
          const levels = f.fileSelectionHandler.getCurrentFilterObject().filterBranch.strictnessLevels;
          const target = levels.find((candidate) => candidate.name === level);
          if (!target) return {error: {code: "STRICTNESS_NOT_FOUND", details: {level, levels: levels.map((candidate) => candidate.name)}}};
@@ -215,7 +239,7 @@ diff --git a/tests/unit/project-compat.test.ts b/tests/unit/project-compat.test.
 new file mode 100644
 --- /dev/null
 +++ b/tests/unit/project-compat.test.ts
-@@ -0,0 +1,117 @@
+@@ -0,0 +1,147 @@
 +import test from "node:test";
 +import assert from "node:assert/strict";
 +import vm from "node:vm";
@@ -265,7 +289,8 @@ new file mode 100644
 +    },
 +  };
 +  const context: any = {window: {}, gFilterBlade: f, crypto: webcrypto, TextEncoder, setTimeout, console,
-+    getFilterIdentStrategy: (ident: string) => ident === "AreaLevel" ? "numeric" : "set"};
++    getFilterIdentStrategy: (ident: string) => ["AreaLevel", "ItemLevel"].includes(ident) ? "numeric" : "set",
++    ConditionalChange: {createChangeValue: (entryId: string, identifier: unknown, newValue: unknown) => ({entryId, identifier, newValue})}};
 +  vm.runInNewContext(BRIDGE_SOURCE, context);
 +  return {f, raw, bridge: context.window[BRIDGE_GLOBAL], get resetCount() {return resetCount;}};
 +}
@@ -333,3 +358,32 @@ new file mode 100644
 +  assert.equal(JSON.stringify(ctx.raw()), before);
 +  assert.equal(entry.frozen, false);
 +});
++
++for (const mismatch of [false, true]) {
++  test(`numeric condition postcondition ${mismatch ? "rejects a wrong value" : "accepts the live value/operator tuple"}`, async () => {
++    const ctx = fixture();
++    ctx.f.changeStorage.setCurrentlyActiveSaveState(ctx.raw());
++    let value: [string, string] = ["81", ">="];
++    const entry = {entryId: "?NumericRule", conditional: true, frozen: false, active: true,
++      getDisplayName: () => "Boots", getFrozen: () => false, isActive_ForUser: () => true,
++      getIdentList: () => ["ItemLevel"], get_Opera: () => ">=",
++      getDynamicValue: (ident: string) => ident === "ItemLevel" ? value : ident === "ShowHide" ? "Show" : null};
++    ctx.f.filterData.filterEntries.push(entry);
++    ctx.f.changeStorage.addAndApplyChange = async (_type: string, change: any) => {
++      value = [String(change.newValue.numericValue + (mismatch ? 1 : 0)), change.newValue.operator];
++    };
++    const probe = await ctx.bridge.applyCustomRuleEdits([], {expectedRevision: "probe"});
++    const result = await ctx.bridge.applyCustomRuleEdits([
++      {op: "setCondition", entryId: entry.entryId, ident: "ItemLevel", operator: ">=", value: 82},
++    ], {expectedRevision: probe.error.details.currentRevision});
++    if (mismatch) {
++      assert.ok(result.error, "A different live value must not pass validation");
++      assert.equal(result.error.details.expected.conditions[0].value, 82);
++      assert.equal(result.error.details.actual.conditions[0].value, 83);
++    } else {
++      assert.equal(result.error, undefined);
++      assert.equal(result.data.dryRun, false);
++      assert.deepEqual(Array.from(result.data.changes[0].to), ["82", ">="]);
++    }
++  });
++}

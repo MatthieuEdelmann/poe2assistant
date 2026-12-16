@@ -48,12 +48,13 @@ Chrome installed at the standard location:
 The [compatibility patch](patches/filterblade-mcp-compat.patch) targets the pinned
 upstream revision. It fixes strictness object selection and completion checks,
 reloads all game data when switching games, rebuilds clean filters, persists new
-rule visibility, and validates custom-condition previews without changing the
-live filter. Setup applies it idempotently and rebuilds. Conflicts stop setup
+rule visibility, normalizes numeric-condition comparisons, and validates
+custom-condition previews without changing the live filter. Setup applies it
+idempotently and rebuilds. Conflicts stop setup
 without resetting local changes. Approved local golden-baseline updates are
 preserved; setup never refreshes or approves them automatically.
 
-The patch includes five regression tests that run without Chrome:
+The patch includes seven regression tests that run without Chrome:
 
 ```powershell
 # From the installed filterblade-mcp directory
