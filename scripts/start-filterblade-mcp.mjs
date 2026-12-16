@@ -15,6 +15,7 @@ export function serverEnvironment() {
   return {
     ...process.env,
     FILTERBLADE_PROJECT_ROOT: projectRoot,
+    FILTERBLADE_BACKGROUND: "1",
     ...(process.env.FILTERBLADE_CHROME_PATH ? {} : existsSync(portableChrome) ? { FILTERBLADE_CHROME_PATH: portableChrome } : {}),
   };
 }

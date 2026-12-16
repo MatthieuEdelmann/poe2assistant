@@ -9,6 +9,22 @@ You edit the user's live FilterBlade working copy through the `filterblade` MCP 
 
 ## Tool access
 
+Project override: the launcher forces background attachment. Never take control
+of the user's screen or use CUA for this workflow. Do not focus Chrome, launch
+a visible window or open a browser tab. If no dedicated session is available,
+report `BACKGROUND_BROWSER_REQUIRED`/`BACKGROUND_TAB_REQUIRED` and let the user
+open it. See [project setup](../../../FILTERBLADE.md).
+
+The pinned server has a [compatibility patch](../../../patches/filterblade-mcp-compat.patch).
+Custom-condition dry runs validate and calculate the planned diff without
+mutating or restoring the page. A new empty custom rule can be disabled by
+FilterBlade on reload until a valid BaseType is supplied. Add it, preview its
+conditions, then apply those conditions before reloading or exporting. Preserve
+frozen-template protections. `fb_set_game` resets the working filter and reloads
+all game data; checkpoint the current filter first. `fb_create_filter` rebuilds
+the selected base after clearing changes. Verify game, strictness and the final
+custom rule after a checkpoint reload before exporting.
+
 - In OpenCode Code Mode, tools are grouped under the server name: `tools.filterblade.fb_status(...)`, `tools.filterblade.fb_edit_rules(...)`, and so on.
 - In clients without Code Mode, call the same tools directly by name: `fb_status`, `fb_edit_rules`, and so on.
 - The server registers 120 tools: `fb_status`, `fb_open`, `fb_navigate`, `fb_list_entries`, `fb_get_entry`, `fb_list_custom_rules`, `fb_get_custom_rule`, `fb_list_sections`, `fb_resolve_entry`, `fb_list_appearance_options`, `fb_list_themes`, `fb_set_theme`, `fb_list_filter_bases`, `fb_create_filter`, `fb_import_filter`, `fb_list_tier_lists`, `fb_get_tier_list`, `fb_list_btm`, `fb_get_btm`, `fb_edit_btm`, `fb_edit_btm_layer`, `fb_edit_tier_list`, `fb_edit_tier_structure`, `fb_list_rules`, `fb_get_rule`, `fb_edit_rules`, `fb_bulk_edit_rules`, `fb_bulk_edit_custom_rules`, `fb_lint_filter`, `fb_simulate`, `fb_edit_custom_rule`, `fb_recover_operation`, `fb_list_operations`, `fb_get_operation`, `fb_wait_operation`, `fb_diff`, `fb_diff_files`, `fb_diff_live_file`, `fb_save_state`, `fb_load_state`, `fb_list_snapshots`, `fb_revert`, `fb_set_strictness`, `fb_export_all`, `fb_export_strictness`, `fb_self_test`, `fb_my_filters_list`, `fb_my_filters_load`, `fb_my_filters_save`, `fb_my_filters_rename`, `fb_my_filters_duplicate`, `fb_my_filters_sharing`, `fb_my_filters_set_public`, `fb_my_filters_delete`.

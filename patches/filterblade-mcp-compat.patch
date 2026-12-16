@@ -1,0 +1,335 @@
+diff --git a/src/filterblade/bridge.ts b/src/filterblade/bridge.ts
+index 107c1d7..ff024d7 100644
+--- a/src/filterblade/bridge.ts
++++ b/src/filterblade/bridge.ts
+@@ -78,6 +78,7 @@ export class Bridge {
+   }
+ 
+   async focus(): Promise<void> {
++    if (process.env.FILTERBLADE_BACKGROUND === "1") return;
+     await this.ensureConnection();
+     await this.cdp.send("Page.bringToFront");
+   }
+diff --git a/src/filterblade/bridgeSource.ts b/src/filterblade/bridgeSource.ts
+index 2471ea6..4e69457 100644
+--- a/src/filterblade/bridgeSource.ts
++++ b/src/filterblade/bridgeSource.ts
+@@ -1,7 +1,7 @@
+ // Bump both values for every bridge-source change; a live tab keeps the old
+ // bridge until the version check fails and reinstalls it.
+-export const BRIDGE_VERSION = 108;
+-export const BRIDGE_GLOBAL = "__fbBridge_v58";
++export const BRIDGE_VERSION = 115;
++export const BRIDGE_GLOBAL = "__fbBridge_v64";
+ 
+ export const BRIDGE_SOURCE = String.raw`
+ (() => {
+@@ -239,7 +239,7 @@ export const BRIDGE_SOURCE = String.raw`
+     const started = Date.now();
+     while (Date.now() - started < timeoutMs) {
+       try {
+-        if (f.isLoaded && f.changeStorage && !f.changeStorage.isCurrentlyLoadingSaveState) {
++        if (f.isLoaded && !f.fileSelectionHandler.isSwappingBaseFilter && f.changeStorage && !f.changeStorage.isCurrentlyLoadingSaveState) {
+           const save = f.changeStorage.getAutoSave();
+           if (save && typeof save.saveStateContent === "string") return true;
+         }
+@@ -286,13 +286,23 @@ export const BRIDGE_SOURCE = String.raw`
+     }
+   }
+ 
++  async function selectStrictnessAndWait(f, level) {
++    if (!(await waitForFilterLoad(f))) throw new Error("FILTER_LOAD_TIMEOUT");
++    const levels = f.fileSelectionHandler.getCurrentFilterObject().filterBranch.strictnessLevels;
++    const target = levels.find((candidate) => candidate.name === level);
++    if (!target) throw new Error("STRICTNESS_NOT_FOUND: " + level);
++    await f.fileSelectionHandler.selectFilter("strictness", target);
++    if (!(await waitForFilterLoad(f))) throw new Error("FILTER_LOAD_TIMEOUT");
++    if (selectionOf(f).strictness !== level) throw new Error("STRICTNESS_NOT_APPLIED: " + level);
++  }
++
+   async function restoreSelectionAndState(f, previous, before) {
+     try {
+       if (f.fileSelectionHandler.currentFilter !== previous.baseFilter) {
+         await f.fileSelectionHandler.selectFilter("filter", previous.baseFilter);
+       }
+       if (selectionOf(f).strictness !== previous.strictness) {
+-        await f.fileSelectionHandler.selectFilter("strictness", previous.strictness);
++        await selectStrictnessAndWait(f, previous.strictness);
+       }
+       if (f.fileSelectionHandler.currentStyle !== previous.theme) {
+         await f.fileSelectionHandler.selectFilter("style", previous.theme);
+@@ -2225,6 +2235,8 @@ export const BRIDGE_SOURCE = String.raw`
+       if (defaultTarget != null) await applyMeta("Target", {waypointId: defaultTarget});
+       if (op.priority != null) await applyMeta("ConditionalEntryPriorityIndex", {newPrioIndex: op.priority});
+       if (typeof entry.enableEntry === "function") entry.enableEntry();
++      const visibilityChange = VisualElement.createChange("ShowHide", "Show", entry, []);
++      await f.changeStorage.addAndApplyChange(visibilityChange.changeType, visibilityChange.changeValue, entry);
+       const adder = builder.elementAdder;
+       if (adder && typeof adder.checkForNewTiers === "function") await adder.checkForNewTiers();
+     } catch (error) {
+@@ -2364,6 +2376,8 @@ export const BRIDGE_SOURCE = String.raw`
+       if (targetWaypoint != null) await applyMeta("Target", {waypointId: targetWaypoint});
+       if (priority != null) await applyMeta("ConditionalEntryPriorityIndex", {newPrioIndex: priority});
+       if (typeof clone.enableEntry === "function") clone.enableEntry();
++      const visibilityChange = VisualElement.createChange("ShowHide", sourceSummary.showHide === "Hide" ? "Hide" : "Show", clone, []);
++      await f.changeStorage.addAndApplyChange(visibilityChange.changeType, visibilityChange.changeValue, clone);
+       const adder = builder.elementAdder;
+       if (adder && typeof adder.checkForNewTiers === "function") await adder.checkForNewTiers();
+     } catch (error) {
+@@ -3865,7 +3879,12 @@ export const BRIDGE_SOURCE = String.raw`
+           return {data: {beforeRevision, revision: beforeRevision, previousGame: beforeGame, game: wanted}};
+         }
+         try {
++          if (typeof f.resetAll !== "function" || typeof f.getAllInitFiles !== "function") {
++            return {error: {code: "GAME_SWITCH_UNSUPPORTED"}};
++          }
+           f.updateCoreDataValues(wanted);
++          await f.resetAll(await f.getAllInitFiles(), true);
++          if (!(await waitForFilterLoad(f))) throw new Error("FILTER_LOAD_TIMEOUT");
+         } catch (error) {
+           return {error: {code: "GAME_SWITCH_FAILED", message: String(error && error.message ? error.message : error)}};
+         }
+@@ -4380,11 +4399,18 @@ export const BRIDGE_SOURCE = String.raw`
+             state.priority = item.change.value;
+           }
+         }
+-        if (options.dryRun && ordered.every((item) => !item.condition)) {
++        if (options.dryRun) {
+           const changes = ordered.map((item) => {
+             const entryId = String(item.entry.entryId);
+             const beforeState = beforeStates.get(entryId);
+             const afterState = expectedStates.get(entryId);
++            if (item.condition) {
++              const from = item.condition.occurrence ? item.condition.occurrence.value : null;
++              const afterOccurrence = item.op.op === "removeCondition" ? null
++                : afterState.conditions.filter((condition) => condition.ident === item.op.ident)[item.condition.identIndex - 1];
++              return {entryId, property: "condition", ident: item.op.ident, identIndex: item.condition.identIndex,
++                from, to: afterOccurrence ? afterOccurrence.value : null};
++            }
+             if (item.op.op === "rename") {
+               return {entryId, property: "name", from: beforeState ? beforeState.name : null, to: afterState ? afterState.name : null};
+             }
+@@ -4520,22 +4546,6 @@ export const BRIDGE_SOURCE = String.raw`
+           };
+         }
+ 
+-        if (options.dryRun) {
+-          const restored = await restoreState(before);
+-          if (!restored.ok) {
+-            return {error: {code: "ROLLBACK_FAILED", details: {stage: "dryRun", restoreError: restored.message}}};
+-          }
+-          const restoredSave = f.changeStorage.getAutoSave();
+-          return {
+-            data: {
+-              beforeRevision,
+-              revision: await sha256(canonicalJson(restoredSave)),
+-              changes,
+-              dryRun: true,
+-              saveState: restoredSave
+-            }
+-          };
+-        }
+         return {data: {beforeRevision, revision: afterRevision, changes, dryRun: false, saveState: after}};
+       } finally {
+         if (opId) window.__fbOperation = {busy: false, opId};
+@@ -5936,8 +5946,9 @@ export const BRIDGE_SOURCE = String.raw`
+ 
+     async createFilter(input, options) {
+       const f = app();
+-      const gate = requireLoaded(f);
+-      if (gate) return gate;
++      if (!f || !f.isLoaded || !f.changeStorage || !f.fileSelectionHandler) {
++        return {error: {code: "FILTER_NOT_LOADED"}};
++      }
+       const before = JSON.parse(JSON.stringify(f.changeStorage.getAutoSave()));
+       const beforeRevision = await sha256(canonicalJson(before));
+       if (!options || options.expectedRevision !== beforeRevision) {
+@@ -5995,13 +6006,14 @@ export const BRIDGE_SOURCE = String.raw`
+           await f.fileSelectionHandler.selectFilter("filter", String(branch.name));
+         }
+         if (selectionOf(f).strictness !== strictness) {
+-          await f.fileSelectionHandler.selectFilter("strictness", strictness);
++          await selectStrictnessAndWait(f, strictness);
+         }
+         if (f.fileSelectionHandler.currentStyle !== theme) {
+           await f.fileSelectionHandler.selectFilter("style", theme);
+         }
+         if (!(await waitForFilterLoad(f))) throw new Error("FILTER_LOAD_TIMEOUT");
+-        f.changeStorage.clearStorage(true);
++        if (typeof f.resetAll !== "function" || typeof f.getAllInitFiles !== "function") throw new Error("FILTER_RESET_UNSUPPORTED");
++        await f.resetAll(await f.getAllInitFiles(), false);
+         if (typeof f.changeStorage.addUnsavedChange === "function") {
+           f.changeStorage.addUnsavedChange();
+         }
+@@ -7900,7 +7912,7 @@ export const BRIDGE_SOURCE = String.raw`
+         const levels = f.fileSelectionHandler.getCurrentFilterObject().filterBranch.strictnessLevels;
+         const target = levels.find((candidate) => candidate.name === level);
+         if (!target) return {error: {code: "STRICTNESS_NOT_FOUND", details: {level, levels: levels.map((candidate) => candidate.name)}}};
+-        await f.fileSelectionHandler.selectFilter("strictness", target);
++        await selectStrictnessAndWait(f, level);
+         return {
+           ok: true,
+           strictness: level,
+diff --git a/src/mcp/server.ts b/src/mcp/server.ts
+index a6127a8..9bb887d 100644
+--- a/src/mcp/server.ts
++++ b/src/mcp/server.ts
+@@ -132,6 +132,7 @@ async function startSession(
+     if (port > 0) {
+       log(`attaching to the existing dedicated Chrome on port ${port}`);
+     } else {
++      if (process.env.FILTERBLADE_BACKGROUND === "1") throw new Error("BACKGROUND_BROWSER_REQUIRED: open the dedicated FilterBlade browser manually first");
+       log(`launching Chrome with profile ${profileDir}`);
+       const result = await launchChrome({profileDir, url: APP_URL});
+       port = result.port;
+@@ -142,6 +143,7 @@ async function startSession(
+   const endpoint = `http://127.0.0.1:${port}`;
+   let target = await findAppTarget(endpoint, launched ? 30_000 : 2_000);
+   if (!target) {
++    if (process.env.FILTERBLADE_BACKGROUND === "1") throw new Error("BACKGROUND_TAB_REQUIRED: no existing FilterBlade tab");
+     log("opening a FilterBlade tab");
+     await openAppTab(endpoint);
+     target = await findAppTarget(endpoint, 30_000);
+@@ -154,6 +156,7 @@ async function startSession(
+     log("CDP connection closed; reconnecting to the FilterBlade tab");
+     let nextTarget = await findAppTarget(endpoint, 2_000);
+     if (!nextTarget) {
++      if (process.env.FILTERBLADE_BACKGROUND === "1") throw new Error("BACKGROUND_TAB_REQUIRED: no existing FilterBlade tab");
+       log("opening a FilterBlade tab");
+       await openAppTab(endpoint);
+       nextTarget = await findAppTarget(endpoint, 15_000);
+diff --git a/src/mcp/tools.ts b/src/mcp/tools.ts
+index cf4f0af..34e374f 100644
+--- a/src/mcp/tools.ts
++++ b/src/mcp/tools.ts
+@@ -1260,7 +1260,7 @@ export function createServer(session: FilterBladeSession, hooks: ToolHooks = {})
+     {
+       title: "Switch game",
+       description:
+-        "Switch the FilterBlade UI between Poe1 and Poe2 using its own game switch. This does not load a filter; load or reload one afterwards. Requires expectedRevision.",
++        "Switch between Poe1 and Poe2 and reload all game-specific data, resetting the working filter through FilterBlade. The operation snapshots the previous state. Requires expectedRevision.",
+       inputSchema: {
+         game: z.enum(["Poe1", "Poe2"]),
+         expectedRevision: z.string().min(1),
+diff --git a/tests/unit/project-compat.test.ts b/tests/unit/project-compat.test.ts
+new file mode 100644
+--- /dev/null
++++ b/tests/unit/project-compat.test.ts
+@@ -0,0 +1,117 @@
++import test from "node:test";
++import assert from "node:assert/strict";
++import vm from "node:vm";
++import {webcrypto} from "node:crypto";
++import {BRIDGE_GLOBAL, BRIDGE_SOURCE} from "../../src/filterblade/bridgeSource.js";
++import {Bridge} from "../../src/filterblade/bridge.js";
++
++function fixture() {
++  const levels = [{name: "Semi-Strict"}, {name: "Very Strict"}];
++  let selected = levels[0];
++  let game = "Poe1";
++  let loadedSave: unknown = null;
++  let resetCount = 0;
++  let content = {strictness: selected, style: "Normal", changeGroups: []};
++  const raw = () => ({saveStateContent: JSON.stringify(content)});
++  const branch = {name: "NeverSink", displayName: "SSF", strictnessLevels: levels, styleOptions: [{name: "Normal"}]};
++  const handler = {
++    isSwappingBaseFilter: false,
++    currentFilter: "NeverSink", currentStyle: "Normal", filterBranches: [branch],
++    getCurrentFilterObject: () => ({filterBranch: branch, strictness: selected}),
++    async selectFilter(kind: string, value: any) {
++      assert.equal(kind, "strictness");
++      assert.ok(levels.includes(value), "strictness must be the live level object");
++      handler.isSwappingBaseFilter = true;
++      setTimeout(() => { selected = value; content.strictness = value; handler.isSwappingBaseFilter = false; }, 5);
++    },
++  };
++  const f: any = {
++    isLoaded: true, fileSelectionHandler: handler,
++    customizeTree: {isLoaded: true},
++    filterData: {filterEntries: [], waypoints: {list: []}},
++    changeStorage: {
++      isCurrentlyLoadingSaveState: false,
++      getAutoSave: raw, getCurrentlyLoadedSaveState: () => loadedSave,
++      setCurrentlyActiveSaveState: (save: unknown) => {loadedSave = save;},
++      countChanges: () => 0, addUnsavedChange() {},
++      addAndApplyChange() {throw new Error("Dry run mutated the live filter");},
++    },
++    getGameType: () => game,
++    updateCoreDataValues: (value: string) => {game = value;},
++    async getAllInitFiles() {return {game};},
++    async resetAll(files: any) {
++      assert.equal(files.game, game);
++      resetCount++;
++      f.filterData.filterEntries = [];
++      content = {strictness: selected, style: "Normal", changeGroups: []};
++    },
++  };
++  const context: any = {window: {}, gFilterBlade: f, crypto: webcrypto, TextEncoder, setTimeout, console,
++    getFilterIdentStrategy: (ident: string) => ident === "AreaLevel" ? "numeric" : "set"};
++  vm.runInNewContext(BRIDGE_SOURCE, context);
++  return {f, raw, bridge: context.window[BRIDGE_GLOBAL], get resetCount() {return resetCount;}};
++}
++
++test("background focus sends no browser commands", async () => {
++  const previous = process.env.FILTERBLADE_BACKGROUND;
++  process.env.FILTERBLADE_BACKGROUND = "1";
++  try {
++    const bridge = new Bridge({get isClosed() {throw new Error("Touched browser");}} as any);
++    await bridge.focus();
++  } finally {
++    if (previous == null) delete process.env.FILTERBLADE_BACKGROUND;
++    else process.env.FILTERBLADE_BACKGROUND = previous;
++  }
++});
++
++test("strictness awaits a completed swap and uses a live object", async () => {
++  const {f, bridge} = fixture();
++  await bridge.setStrictness("Very Strict");
++  assert.equal(f.fileSelectionHandler.isSwappingBaseFilter, false);
++  assert.equal(f.fileSelectionHandler.getCurrentFilterObject().strictness.name, "Very Strict");
++});
++
++test("create works on a fresh base and rebuilds old entries", async () => {
++  const ctx = fixture();
++  ctx.f.filterData.filterEntries.push({entryId: "stale-custom-rule"});
++  // Ask the bridge for its current canonical revision before mutating.
++  const probe = await ctx.bridge.createFilter({baseFilter: "NeverSink"}, {expectedRevision: "probe", dryRun: true});
++  const expectedRevision = probe.error.details.currentRevision;
++  const result = await ctx.bridge.createFilter({baseFilter: "NeverSink", strictness: "Very Strict", theme: "Normal"},
++    {expectedRevision, confirm: "CREATE"});
++  assert.equal(result.error, undefined);
++  assert.equal(result.data.strictness, "Very Strict");
++  assert.equal(ctx.resetCount, 1);
++  assert.deepEqual(ctx.f.filterData.filterEntries, []);
++});
++
++test("game switch reloads complete game data", async () => {
++  const ctx = fixture();
++  ctx.f.changeStorage.setCurrentlyActiveSaveState(ctx.raw());
++  const result = await ctx.bridge.setGame("Poe2");
++  assert.equal(result.data.game, "Poe2");
++  assert.equal(ctx.resetCount, 1);
++});
++
++test("condition dry run leaves an empty custom rule and save untouched", async () => {
++  const ctx = fixture();
++  ctx.f.changeStorage.setCurrentlyActiveSaveState(ctx.raw());
++  const entry: any = {entryId: "?UserRule", conditional: true, frozen: false, active: true,
++    getDisplayName: () => "New rule", getFrozen: () => false, isActive_ForUser: () => true,
++    getIdentList: () => ["AreaLevel"], get_Opera: () => ">=",
++    getDynamicValue: (ident: string) => ident === "AreaLevel" ? ["65", ">="] : ident === "ShowHide" ? "Show" : null};
++  ctx.f.filterData.filterEntries.push(entry);
++  const probe = await ctx.bridge.applyCustomRuleEdits([], {expectedRevision: "probe"});
++  const expectedRevision = probe.error.details.currentRevision;
++  const before = JSON.stringify(ctx.raw());
++  const result = await ctx.bridge.applyCustomRuleEdits([
++    {op: "removeCondition", entryId: entry.entryId, ident: "AreaLevel"},
++    {op: "setCondition", entryId: entry.entryId, ident: "BaseType", operator: "==", value: ["Imperial Sword"]},
++    {op: "setCondition", entryId: entry.entryId, ident: "Rarity", operator: "==", value: ["Normal"]},
++  ], {expectedRevision, dryRun: true});
++  assert.equal(result.error, undefined);
++  assert.equal(result.data.changes.length, 3);
++  assert.equal(result.data.revision, expectedRevision);
++  assert.equal(JSON.stringify(ctx.raw()), before);
++  assert.equal(entry.frozen, false);
++});

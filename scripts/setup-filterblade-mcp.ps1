@@ -31,9 +31,10 @@ if (-not (Test-Path -LiteralPath (Join-Path $DependencyRoot '.git'))) {
 $InstalledRevision = git -C $DependencyRoot rev-parse HEAD
 Assert-NativeSuccess 'Reading dependency revision'
 if ($InstalledRevision -ne $Revision) { throw 'Installed revision differs from dependencies.env. Preserve local changes and use a clean InstallDir.' }
-$TrackedChanges = git -C $DependencyRoot status --porcelain --untracked-files=no
-Assert-NativeSuccess 'Checking dependency changes'
-if ($TrackedChanges) { throw 'Dependency has local changes; preserve them before setup.' }
+# git apply checks the exact compatibility hunks without resetting local work.
+# Approved golden-baseline refreshes elsewhere in the clone remain untouched.
+& $NodeExecutable (Join-Path $PSScriptRoot 'apply-filterblade-compat.mjs') $DependencyRoot
+Assert-NativeSuccess 'Applying FilterBlade compatibility fixes'
 
 if (-not $SkipInstall) {
     if (-not $NpmCliPath) {
@@ -53,6 +54,14 @@ if (-not $SkipInstall) {
         Assert-NativeSuccess 'npm ci'
         & $NpmExecutable @NpmPrefix run build
         Assert-NativeSuccess 'FilterBlade build'
+    } finally { Pop-Location }
+} else {
+    $TypeScriptCli = Join-Path $DependencyRoot 'node_modules/typescript/bin/tsc'
+    if (-not (Test-Path -LiteralPath $TypeScriptCli)) { throw 'SkipInstall requires existing dependencies. Run setup without SkipInstall.' }
+    Push-Location $DependencyRoot
+    try {
+        & $NodeExecutable $TypeScriptCli -p tsconfig.json
+        Assert-NativeSuccess 'FilterBlade compatibility build'
     } finally { Pop-Location }
 }
 if (-not (Test-Path -LiteralPath (Join-Path $DependencyRoot 'dist/mcp/server.js'))) { throw 'Built MCP server is missing.' }
