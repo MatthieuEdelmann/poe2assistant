@@ -68,6 +68,8 @@ MCP suggestions are candidates to validate, not guaranteed optimal builds.
   deliver a rendered native artifact when the current harness supports it, or a
   complete HTML file linked in chat. Use [presentation.md](presentation.md) and
   [assets/long-answer.html](assets/long-answer.html) as the reusable template.
+  Apply the PoE attribute and damage-type colour convention in both harness
+  artifacts and HTML; use the semantic palette in presentation.md.
   Keep short answers in chat unless the player requests another format.
 - Whenever mentioning a game skill/gem or unique item, include its matching image
   and a clickable name linking to its exact `https://poe2db.tw/` page. Apply this

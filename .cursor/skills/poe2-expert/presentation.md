@@ -21,6 +21,45 @@ Do not present a raw HTML code block as the finished answer or claim a native
 artifact was created when only a local file exists. Do not publish a site merely
 to display an answer.
 
+## PoE semantic colours
+
+Use the same PoE colour associations in native harness artifacts and local HTML.
+The template's `--poe-*` CSS tokens and `.poe-*` classes are the reusable palette;
+adapt them to the harness's styling API when it does not support CSS. This governs
+the content we generate, not the host application's interface or theme settings.
+
+| Meaning (English / French) | Token and class suffix | Colour family |
+| --- | --- | --- |
+| Strength / Force | `strength` | Red |
+| Dexterity / Dextérité | `dexterity` | Green |
+| Intelligence / Intelligence | `intelligence` | Blue |
+| Fire / Feu | `fire` | Red-orange |
+| Cold / Froid | `cold` | Ice blue |
+| Lightning / Foudre | `lightning` | Yellow / gold |
+| Chaos / Chaos | `chaos` | Purple |
+| Physical / Physique | `physical` | White / light grey on dark backgrounds |
+
+These are readable presentation shades, not a claim that every PoE interface uses
+identical hex values. Damage-type colour families can be checked against
+[PoE2DB's styles](https://cdn.poe2db.tw/css/stdtheme.97b686cd6c4c5e89.css).
+Keep the associations when adapting a theme; use the darker print/light palette
+on white backgrounds. Retain the written label so colour is never the only cue.
+
+Apply colour to the attribute/type label and its associated value, including
+requirements, modifiers, resistance values, comparison tables and chart legends.
+For example: `<span class="poe-strength">+30 Strength</span>` or
+`<span class="poe-cold">75% Cold Resistance</span>`. A typed link can carry the
+class itself; a link inside a typed span must inherit its colour. In mixed lines,
+wrap each typed fragment separately. Keep generic “all Attributes”, “Elemental”
+and all-element resistance values neutral; split out fire/cold/lightning only
+when the data does. Do not recolour entire cards, unrelated prose, or a skill's
+name merely because it contains “Fire”; gem/unique name styling is independent
+of damage-type styling. Apply these semantics during authoring, not by global
+text replacement that could corrupt names, source quotations, URLs or markup.
+
+Before delivery, check that semantic spans/links override generic effect, muted
+and link colours, and that charts use the same mapping as their labels.
+
 ## Skills, gems and uniques
 
 For every distinct game skill/gem or unique item discussed, provide:

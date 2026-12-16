@@ -9,6 +9,10 @@
       color-scheme: dark;
       --bg: #11151b; --panel: #1b222c; --text: #eef1f5;
       --muted: #bac4d1; --accent: #f0ca82; --line: #465365;
+      /* PoE semantic hues, adjusted for legibility on this dark theme. */
+      --poe-strength: #f87171; --poe-dexterity: #4ade80; --poe-intelligence: #8888ff;
+      --poe-fire: #ff9a77; --poe-cold: #93d8ff; --poe-lightning: #f8cb76;
+      --poe-chaos: #d8a7d3; --poe-physical: #e2e2e2;
     }
     * { box-sizing: border-box; }
     body {
@@ -41,9 +45,27 @@
     th { background: var(--panel); }
     tr:last-child td { border-bottom: 0; }
     footer { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 12px; }
+    /* Put these after generic text/link rules. Wrap each typed value separately.
+       Examples: <span class="poe-strength">+30 Strength</span>
+                 <a class="poe-cold" href="...">75% Cold Resistance</a> */
+    .poe-strength { color: var(--poe-strength); }
+    .poe-dexterity { color: var(--poe-dexterity); }
+    .poe-intelligence { color: var(--poe-intelligence); }
+    .poe-fire { color: var(--poe-fire); }
+    .poe-cold { color: var(--poe-cold); }
+    .poe-lightning { color: var(--poe-lightning); }
+    .poe-chaos { color: var(--poe-chaos); }
+    .poe-physical { color: var(--poe-physical); }
+    :is(.poe-strength, .poe-dexterity, .poe-intelligence, .poe-fire, .poe-cold,
+        .poe-lightning, .poe-chaos, .poe-physical) a { color: inherit; }
     @media (max-width: 480px) { main { padding: 24px 14px; } .card { padding: 16px; } }
     @media print {
       :root { color-scheme: light; --bg: white; --panel: #f5f5f5; --text: #111; --muted: #444; --accent: #604208; --line: #aaa; }
+      :root {
+        --poe-strength: #a32020; --poe-dexterity: #176b32; --poe-intelligence: #3737b3;
+        --poe-fire: #9c3414; --poe-cold: #195b89; --poe-lightning: #765400;
+        --poe-chaos: #82317d; --poe-physical: #444444;
+      }
       main { max-width: none; padding: 0; } .card { break-inside: avoid; }
     }
   </style>
